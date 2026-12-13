@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from agents.config import SHARED_LABELS, BERT_MODEL_PATH, DEBERTA_MODEL_PATH, ROBERTA_MODEL_PATH
+from agents.config import SHARED_LABELS, BERT_MODEL_PATH, DEBERTA_MODEL_PATH, ROBERTA_MODEL_PATH, COMBINED_MODEL_PATH
 from agents.schemas import AgentMessage, SingleInput, BatchInput
 from agents.orchestrator import OrchestratorAgent
 from database import get_analysis_history
@@ -55,10 +55,12 @@ def health():
         "bert_weights_found": BERT_MODEL_PATH.is_dir(),
         "deberta_weights_found": DEBERTA_MODEL_PATH.is_dir(),
         "roberta_weights_found": ROBERTA_MODEL_PATH.is_dir(),
+        "combined_weights_found": COMBINED_MODEL_PATH.is_file(),
         "bert_active": orchestrator.classification.bert_available,
         "deberta_active": orchestrator.classification.deberta_available,
         "roberta_active": orchestrator.classification.roberta_available,
-        "mock_mode_active": orchestrator.classification.mock_mode,
+        "combined_active": orchestrator.classification.combined_available,
+        "mock_mode_active": not orchestrator.classification.any_real_model_active,
         "shared_labels": SHARED_LABELS,
     }
 

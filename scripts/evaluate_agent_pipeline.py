@@ -48,14 +48,16 @@ def evaluate(max_samples: int = 500, mock_mode: bool = True):
     orchestrator = OrchestratorAgent(mock_mode_if_missing=mock_mode, save_to_db=False)
 
     print("\nModel Status:")
-    print(f"  - BERT available:    {orchestrator.classification.bert_available}")
-    print(f"  - DeBERTa available: {orchestrator.classification.deberta_available}")
-    print(f"  - RoBERTa available: {orchestrator.classification.roberta_available}")
-    print(f"  - Mock mode active:  {orchestrator.classification.mock_mode}")
+    print(f"  - BERT available:     {orchestrator.classification.bert_available}")
+    print(f"  - DeBERTa available:  {orchestrator.classification.deberta_available}")
+    print(f"  - RoBERTa available:  {orchestrator.classification.roberta_available}")
+    print(f"  - Combined available: {orchestrator.classification.combined_available}")
+    print(f"  - Fallback only:      {not orchestrator.classification.any_real_model_active}")
 
     bert_preds = []
     deberta_preds = []
     roberta_preds = []
+    combined_preds = []
     ensemble_preds = []
 
     print("\nRunning Multi-Agent pipeline over samples...")
@@ -67,16 +69,19 @@ def evaluate(max_samples: int = 500, mock_mode: bool = True):
         b_scores = scores.get("bert", {})
         d_scores = scores.get("deberta", {})
         r_scores = scores.get("roberta", {})
+        c_scores = scores.get("combined", {})
         e_scores = scores.get("ensemble", {})
 
         b_pred = max(b_scores, key=b_scores.get) if b_scores else "Not Cyberbullying"
         d_pred = max(d_scores, key=d_scores.get) if d_scores else "Not Cyberbullying"
         r_pred = max(r_scores, key=r_scores.get) if r_scores else "Not Cyberbullying"
+        c_pred = max(c_scores, key=c_scores.get) if c_scores else "Not Cyberbullying"
         e_pred = max(e_scores, key=e_scores.get) if e_scores else "Not Cyberbullying"
 
         bert_preds.append(b_pred)
         deberta_preds.append(d_pred)
         roberta_preds.append(r_pred)
+        combined_preds.append(c_pred)
         ensemble_preds.append(e_pred)
 
         if (i + 1) % 100 == 0 or (i + 1) == len(texts):
@@ -91,6 +96,7 @@ def evaluate(max_samples: int = 500, mock_mode: bool = True):
     bert_acc, bert_f1 = calc_metrics(y_true, bert_preds)
     deberta_acc, deberta_f1 = calc_metrics(y_true, deberta_preds)
     roberta_acc, roberta_f1 = calc_metrics(y_true, roberta_preds)
+    combined_acc, combined_f1 = calc_metrics(y_true, combined_preds)
     ensemble_acc, ensemble_f1 = calc_metrics(y_true, ensemble_preds)
 
     print("\n" + "=" * 70)
@@ -101,7 +107,8 @@ def evaluate(max_samples: int = 500, mock_mode: bool = True):
     print(f"{'BERT (Teammate 1 & 2)':<25} | {bert_acc:<12.4f} | {bert_f1:<12.4f}")
     print(f"{'DeBERTa-v3 (Teammate 3 & 4)':<25} | {deberta_acc:<12.4f} | {deberta_f1:<12.4f}")
     print(f"{'RoBERTa (Your Model)':<25} | {roberta_acc:<12.4f} | {roberta_f1:<12.4f}")
-    print(f"{'Tri-Ensemble (Agent)':<25} | {ensemble_acc:<12.4f} | {ensemble_f1:<12.4f}")
+    print(f"{'Combined (datasets_zip)':<25} | {combined_acc:<12.4f} | {combined_f1:<12.4f}")
+    print(f"{'Active Ensemble (Agent)':<25} | {ensemble_acc:<12.4f} | {ensemble_f1:<12.4f}")
     print("=" * 70)
 
     print("\nBERT Team Benchmark Reference (Full Test Split with Trained Weights):")
@@ -113,6 +120,8 @@ def evaluate(max_samples: int = 500, mock_mode: bool = True):
     return {
         "bert": {"accuracy": bert_acc, "macro_f1": bert_f1},
         "deberta": {"accuracy": deberta_acc, "macro_f1": deberta_f1},
+        "roberta": {"accuracy": roberta_acc, "macro_f1": roberta_f1},
+        "combined": {"accuracy": combined_acc, "macro_f1": combined_f1},
         "ensemble": {"accuracy": ensemble_acc, "macro_f1": ensemble_f1},
     }
 

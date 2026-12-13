@@ -16,6 +16,7 @@ from typing import Dict, List
 # ── Base Paths ───────────────────────────────────────────────────────────────
 ROOT_DIR = Path(__file__).resolve().parent.parent
 PROCESSED_DIR = ROOT_DIR / "processed"
+DATASETS_ZIP_DIR = ROOT_DIR / "datasets_zip" / "datasets"
 
 # Dataset Paths (Single Source of Truth)
 TRAIN_CSV = PROCESSED_DIR / "train.csv"
@@ -27,6 +28,8 @@ BERT_MODEL_PATH = ROOT_DIR / "saved_model"
 DEBERTA_MODEL_PATH = ROOT_DIR / "models" / "deberta_v3"
 ROBERTA_MODEL_PATH = ROOT_DIR / "models" / "roberta"
 ROBERTA_MODEL_NAME = "roberta-base"
+COMBINED_MODEL_PATH = ROOT_DIR / "models" / "combined_classifier.joblib"
+COMBINED_MODEL_META_PATH = ROOT_DIR / "models" / "combined_classifier_meta.json"
 
 # SQLite Database Path
 DATABASE_PATH = ROOT_DIR / "rio_database.db"

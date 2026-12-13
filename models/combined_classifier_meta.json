@@ -1,0 +1,20 @@
+{
+  "sources": {
+    "train_csv": 75329,
+    "val_csv": 16142,
+    "extra_jigsaw_threats": 106,
+    "formspring_cyberbullying": 728
+  },
+  "total_train_samples": 92305,
+  "test_samples": 16142,
+  "test_accuracy": 0.7875,
+  "test_macro_f1": 0.724,
+  "labels": [
+    "Not Cyberbullying",
+    "Insult",
+    "Threat",
+    "Hate Speech",
+    "Harassment"
+  ],
+  "training_seconds": 350.9
+}

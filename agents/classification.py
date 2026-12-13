@@ -18,6 +18,11 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 try:
+    import joblib
+except ImportError:
+    joblib = None
+
+try:
     import torch
     TORCH_AVAILABLE = True
 except (ImportError, OSError) as exc:
@@ -32,11 +37,13 @@ from .config import (
     DEBERTA_MODEL_PATH,
     ROBERTA_MODEL_PATH,
     ROBERTA_MODEL_NAME,
+    COMBINED_MODEL_PATH,
     SHARED_LABELS,
     DEBERTA_RAW_LABELS,
     MAX_LENGTH,
     CYBERBULLYING_THRESHOLD,
 )
+from .preprocessing import enrich_slang_for_features
 from .schemas import AgentMessage
 
 logger = logging.getLogger("ClassificationAgent")
@@ -66,14 +73,25 @@ class ClassificationAgent:
         self.bert_available = False
         self.deberta_available = False
         self.roberta_available = False
+        self.combined_available = False
         self.bert_tok = None
         self.bert_model = None
         self.deberta_tok = None
         self.deberta_model = None
         self.roberta_tok = None
         self.roberta_model = None
+        self.combined_bundle = None
 
         self._init_models()
+
+    @property
+    def any_real_model_active(self) -> bool:
+        return (
+            self.bert_available
+            or self.deberta_available
+            or self.roberta_available
+            or self.combined_available
+        )
 
     def _init_models(self):
         """Attempts to load BERT, DeBERTa, and RoBERTa from their respective project paths."""
@@ -127,6 +145,19 @@ class ClassificationAgent:
                 self.roberta_available = False
         else:
             logger.warning(f"RoBERTa weights not found at {ROBERTA_MODEL_PATH}. (Mock mode: {self.mock_mode})")
+
+        # ── 4. Initialize Combined datasets_zip Model ─────────────────────────
+        if COMBINED_MODEL_PATH.is_file() and joblib is not None:
+            try:
+                logger.info(f"Loading Combined datasets_zip model from {COMBINED_MODEL_PATH}...")
+                self.combined_bundle = joblib.load(str(COMBINED_MODEL_PATH))
+                self.combined_available = True
+                logger.info("Combined datasets_zip model loaded successfully.")
+            except Exception as exc:
+                logger.warning(f"Failed to load Combined model from {COMBINED_MODEL_PATH}: {exc}")
+                self.combined_available = False
+        else:
+            logger.warning(f"Combined model not found at {COMBINED_MODEL_PATH}. (Mock mode: {self.mock_mode})")
 
     # ── Inference Methods ─────────────────────────────────────────────────────
 
@@ -211,6 +242,31 @@ class ClassificationAgent:
         shared_scores = self.map_deberta_to_shared(raw_mock)
         return shared_scores, flags
 
+    def predict_combined(self, text: str) -> Tuple[Dict[str, float], List[str]]:
+        """
+        Runs the combined datasets_zip TF-IDF (word + subword char) ensemble.
+        Returns calibrated probabilities across SHARED_LABELS.
+        """
+        flags = []
+        if self.combined_available and self.combined_bundle is not None:
+            vec = self.combined_bundle["vectorizer"]
+            lr = self.combined_bundle["lr"]
+            svc = self.combined_bundle["svc"]
+            weights = self.combined_bundle.get("weights", {"lr": 0.55, "svc": 0.45})
+
+            enriched = enrich_slang_for_features(text)
+            X = vec.transform([enriched])
+            probs = (
+                weights.get("lr", 0.55) * lr.predict_proba(X)[0]
+                + weights.get("svc", 0.45) * svc.predict_proba(X)[0]
+            )
+            scores = {label: round(float(probs[i]), 4) for i, label in enumerate(SHARED_LABELS)}
+            return scores, flags
+
+        flags.append("combined_weights_missing")
+        scores = self._mock_predict(text, bias="combined")
+        return scores, flags
+
     @staticmethod
     def map_deberta_to_shared(deberta_raw: Dict[str, float]) -> Dict[str, float]:
         """
@@ -255,7 +311,7 @@ class ClassificationAgent:
         stored externally (Google Drive). Vocabulary derived from real dataset patterns
         in processed/train.csv across all 5 label classes.
         """
-        t = text.lower()
+        t = enrich_slang_for_features(text).lower()
 
         # ── Threat keywords (derived from train.csv Threat class) ─────────────
         threat_kw = [
@@ -268,7 +324,7 @@ class ClassificationAgent:
             "burn in hell", "burn alive", "get you", "hurt you", "i will hurt",
             "you must die", "you should die", "i shall", "i will make",
             "regret this", "you will regret", "kick your ass", "beat you",
-            "bash you", "smash you", "slap you",
+            "bash you", "smash you", "slap you", "kys", "kill yourself",
         ]
 
         # ── Hate Speech keywords (derived from Hate Speech class) ──────────────
@@ -299,6 +355,8 @@ class ClassificationAgent:
             "you're ugly", "you are ugly", "fugly",
             "fucking idiot", "fucking stupid", "fucking moron",
             "fuck you", "fuck off", "go fuck", "get lost",
+            "stfu", "shut the fuck up", "gtfo", "get the fuck out", "smd", "suck my dick",
+            "piece of shit", "son of a bitch", "motherfucker",
         ]
 
         # ── Harassment keywords (derived from Harassment class) ───────────────
@@ -371,7 +429,7 @@ class ClassificationAgent:
         Vocabulary mirrors the same dataset-derived keywords as _mock_predict.
         """
         import re as _re
-        t = text.lower()
+        t = enrich_slang_for_features(text).lower()
 
         def _has_word(word_list, text_lower):
             for item in word_list:
@@ -464,27 +522,62 @@ class ClassificationAgent:
         bert_scores, bert_flags = self.predict_bert(text)
         deberta_scores, deberta_flags = self.predict_deberta(text)
         roberta_scores, roberta_flags = self.predict_roberta(text)
+        combined_scores, combined_flags = self.predict_combined(text)
 
         message.model_flags.extend(bert_flags)
         message.model_flags.extend(deberta_flags)
         message.model_flags.extend(roberta_flags)
+        message.model_flags.extend(combined_flags)
 
-        # ── Tri-Model Ensemble Combination (BERT + DeBERTa + RoBERTa) ─────────
-        ensemble_scores = {
-            label: round((bert_scores[label] + deberta_scores[label] + roberta_scores[label]) / 3.0, 4)
-            for label in SHARED_LABELS
-        }
+        # ── Active Real-Model Ensemble (never dilute trained models with mock fallbacks) ──
+        active_models = []
+        if self.bert_available:
+            active_models.append(("bert", bert_scores))
+        if self.deberta_available:
+            active_models.append(("deberta", deberta_scores))
+        if self.roberta_available:
+            active_models.append(("roberta", roberta_scores))
+        if self.combined_available:
+            active_models.append(("combined", combined_scores))
+
+        if active_models:
+            ensemble_scores = {
+                label: round(
+                    sum(scores[label] for _, scores in active_models) / len(active_models),
+                    4,
+                )
+                for label in SHARED_LABELS
+            }
+        else:
+            ensemble_scores = {
+                label: round(
+                    (bert_scores[label] + deberta_scores[label] + roberta_scores[label]) / 3.0,
+                    4,
+                )
+                for label in SHARED_LABELS
+            }
 
         message.per_model_scores = {
             "bert": bert_scores,
             "deberta": deberta_scores,
             "roberta": roberta_scores,
+            "combined": combined_scores,
             "ensemble": ensemble_scores,
         }
 
-        # Best prediction
+        # Best prediction (accounting for total cyberbullying probability mass across 4 toxic subclasses)
         best_label = max(ensemble_scores, key=ensemble_scores.get)
-        confidence = ensemble_scores[best_label]
+        not_cb_score = ensemble_scores.get("Not Cyberbullying", 0.0)
+        cb_total_prob = round(max(0.0, 1.0 - not_cb_score), 4)
+        cb_gate = max(CYBERBULLYING_THRESHOLD, 0.55)
+
+        if best_label == "Not Cyberbullying" and cb_total_prob >= cb_gate:
+            toxic_labels = [lbl for lbl in SHARED_LABELS if lbl != "Not Cyberbullying"]
+            best_label = max(toxic_labels, key=ensemble_scores.get)
+            confidence = cb_total_prob
+        else:
+            confidence = ensemble_scores[best_label]
+
         is_cb = (best_label != "Not Cyberbullying")
 
         message.primary_label = best_label

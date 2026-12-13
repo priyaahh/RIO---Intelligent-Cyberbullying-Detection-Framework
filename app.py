@@ -42,8 +42,21 @@ def get_orchestrator():
 orchestrator = get_orchestrator()
 
 # Status notification
-if not MODEL_PATH.exists():
-    st.info("ℹ️ Local DeBERTa/BERT weights not found in repo (they live on shared Drive). Multi-Agent pipeline is active in verification fallback mode.")
+clf_agent = orchestrator.classification
+active_names = []
+if clf_agent.bert_available:
+    active_names.append("BERT")
+if clf_agent.deberta_available:
+    active_names.append("DeBERTa-v3")
+if clf_agent.roberta_available:
+    active_names.append("RoBERTa")
+if clf_agent.combined_available:
+    active_names.append("Combined (datasets_zip)")
+
+if active_names:
+    st.success(f"✅ Active trained models: {', '.join(active_names)}")
+else:
+    st.info("ℹ️ No trained model checkpoints found locally. Multi-Agent pipeline is active in keyword fallback mode.")
 # ---------------------------------------------------------------------------------
 
 comment = st.text_area(
@@ -84,7 +97,8 @@ if st.button("Analyse Comment", type="primary"):
             st.progress(min(1.0, max(0.0, prob)))
 
         # Show per-model breakdown
-        with st.expander("🔍 View Per-Model Predictions (BERT vs DeBERTa vs RoBERTa)"):
+        with st.expander("🔍 View Per-Model Predictions (Combined vs BERT vs DeBERTa vs RoBERTa)"):
+            st.write("**Combined Model (datasets_zip):**", result.per_model_scores.get("combined", {}))
             st.write("**BERT Scores (Teammate 1 & 2):**", result.per_model_scores.get("bert", {}))
             st.write("**DeBERTa-v3 Scores (Teammate 3 & 4 - Mapped):**", result.per_model_scores.get("deberta", {}))
             st.write("**RoBERTa Scores (Your Model):**", result.per_model_scores.get("roberta", {}))

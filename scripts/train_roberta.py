@@ -17,7 +17,6 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from agents.config import (
-    TRAIN_CSV,
     VAL_CSV,
     ROBERTA_MODEL_PATH,
     ROBERTA_MODEL_NAME,
@@ -26,6 +25,7 @@ from agents.config import (
     ID2LABEL,
     MAX_LENGTH,
 )
+from scripts.train_combined_model import build_combined_training_df, _resolve_split_path
 
 
 def train(epochs: int = 3, batch_size: int = 16, lr: float = 2e-5, max_samples: int = None):
@@ -53,15 +53,21 @@ def train(epochs: int = 3, batch_size: int = 16, lr: float = 2e-5, max_samples: 
     print(f"Base model: {ROBERTA_MODEL_NAME}")
     print(f"Output directory: {ROBERTA_MODEL_PATH}")
 
-    # Load datasets
-    train_df = pd.read_csv(TRAIN_CSV)
-    val_df = pd.read_csv(VAL_CSV)
+    # Load combined datasets_zip training data (with zero test leakage)
+    train_df, _, sources = build_combined_training_df(include_val=False)
+    val_df = pd.read_csv(_resolve_split_path("val.csv"))
+    print("Combined training sources:", sources)
 
     if max_samples:
         train_df = train_df.head(max_samples)
-        val_df = val_df.head(max_samples // 4)
+        val_df = val_df.head(max(1, max_samples // 4))
 
     print(f"Train samples: {len(train_df)} | Val samples: {len(val_df)}")
+
+    counts = np.bincount(train_df["label_id"].to_numpy(dtype=np.int64), minlength=len(SHARED_LABELS))
+    weights = 1.0 / np.sqrt(np.maximum(counts, 1))
+    weights = weights / weights.sum() * len(counts)
+    class_weights = torch.tensor(weights, dtype=torch.float)
 
     # Initialize tokenizer and model
     tok = AutoTokenizer.from_pretrained(ROBERTA_MODEL_NAME)
@@ -74,7 +80,9 @@ def train(epochs: int = 3, batch_size: int = 16, lr: float = 2e-5, max_samples: 
 
     # Prepare datasets
     def prep(df):
-        ds = Dataset.from_pandas(df[["cleaned_text", "label_id"]].rename(columns={"label_id": "labels"}))
+        sub = df[["cleaned_text", "label_id"]].rename(columns={"label_id": "labels"}).copy()
+        sub["cleaned_text"] = sub["cleaned_text"].fillna("").astype(str)
+        ds = Dataset.from_pandas(sub, preserve_index=False)
         ds = ds.map(lambda b: tok(b["cleaned_text"], truncation=True, max_length=MAX_LENGTH), batched=True)
         return ds.remove_columns(["cleaned_text"])
 
@@ -82,6 +90,17 @@ def train(epochs: int = 3, batch_size: int = 16, lr: float = 2e-5, max_samples: 
     train_ds = prep(train_df)
     val_ds = prep(val_df)
     collator = DataCollatorWithPadding(tok)
+
+    class WeightedTrainer(Trainer):
+        def compute_loss(self, model, inputs, return_outputs=False, **kwargs):
+            labels = inputs.pop("labels")
+            outputs = model(**inputs)
+            loss = torch.nn.functional.cross_entropy(
+                outputs.logits,
+                labels,
+                weight=class_weights.to(outputs.logits.device),
+            )
+            return (loss, outputs) if return_outputs else loss
 
     def compute_metrics(p):
         preds = p.predictions.argmax(-1)
@@ -97,7 +116,8 @@ def train(epochs: int = 3, batch_size: int = 16, lr: float = 2e-5, max_samples: 
         per_device_eval_batch_size=batch_size * 2,
         learning_rate=lr,
         weight_decay=0.01,
-        evaluation_strategy="epoch",
+        fp16=torch.cuda.is_available(),
+        eval_strategy="epoch",
         save_strategy="epoch",
         load_best_model_at_end=True,
         metric_for_best_model="macro_f1",
@@ -105,7 +125,7 @@ def train(epochs: int = 3, batch_size: int = 16, lr: float = 2e-5, max_samples: 
         report_to="none",
     )
 
-    trainer = Trainer(
+    trainer = WeightedTrainer(
         model=model,
         args=training_args,
         train_dataset=train_ds,
