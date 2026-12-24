@@ -23,3 +23,5 @@ Thumbs.db
 .streamlit/secrets.toml
 
 rio_database.db
+
+models/
