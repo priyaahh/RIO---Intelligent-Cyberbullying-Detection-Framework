@@ -12,14 +12,14 @@
         <h1>SafeShield</h1>
         <p class="subtitle">Cyberbullying detection</p>
       </div>
-      <span id="status-pill" class="status-pill">Off</span>
+      <span id="status-pill" class="status-text">Off</span>
     </header>
 
-    <div id="demo-banner" class="banner demo" hidden>
+    <div id="demo-banner" class="banner" hidden>
       Demo mode: no trained model is loaded. Results come from word matching.
     </div>
 
-    <div id="offline-banner" class="banner error" hidden>
+    <div id="offline-banner" class="banner banner-offline" hidden>
       <p id="offline-text">API offline: can't reach http://127.0.0.1:8000.</p>
       <button id="retry-btn" type="button" class="btn-small">Retry</button>
     </div>
@@ -48,16 +48,9 @@
       <p id="site-feedback" class="feedback" role="status" hidden></p>
     </section>
 
-    <section class="kpis" aria-label="Current tab statistics">
-      <div class="kpi-card">
-        <span class="kpi-label">Scanned</span>
-        <strong id="scanned-count" class="kpi-value">0</strong>
-      </div>
-      <div class="kpi-card kpi-flag">
-        <span class="kpi-label">Flagged</span>
-        <strong id="flagged-count" class="kpi-value">0</strong>
-      </div>
-    </section>
+    <p id="scan-summary" class="scan-summary" aria-label="Current tab statistics">
+      0 scanned, 0 flagged
+    </p>
 
     <section class="panel">
       <h2>Category breakdown</h2>

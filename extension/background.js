@@ -781,40 +781,42 @@ function showRioSelectionToast(payload) {
   const existing = document.getElementById("rio-selection-toast");
   if (existing) existing.remove();
 
-  const prefersDark =
-    window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-  const palette = prefersDark
-    ? {
-        card: "#1e2640",
-        ink: "#e8ecf8",
-        muted: "#b7c0db",
-        border: "#344068",
-        accent: "#6c69ee",
-        safe: "#27b082",
-        flag: "#e0526c",
-        warn: "#e6b02e",
-      }
-    : {
-        card: "#ffffff",
-        ink: "#17203a",
-        muted: "#4d5a7a",
-        border: "#d8dff0",
-        accent: "#4b47d6",
-        safe: "#17805c",
-        flag: "#c2334d",
-        warn: "#d99a00",
-      };
+  // Register bundled Space Grotesk font on demand for the toast.
+  if (payload.fontUrl && document.fonts) {
+    const hasFont = Array.from(document.fonts).some((f) => f.family === "SafeShield Space Grotesk");
+    if (!hasFont) {
+      const face = new FontFace("SafeShield Space Grotesk", `url(${payload.fontUrl})`, {
+        weight: "300 700",
+        style: "normal",
+      });
+      face
+        .load()
+        .then((loaded) => document.fonts.add(loaded))
+        .catch(() => {});
+    }
+  }
 
-  const borderColor = payload.offline
-    ? palette.warn
-    : payload.is_cyberbullying
-      ? palette.flag
-      : palette.safe;
+  const palette = {
+    card: "#ffffff",
+    ink: "#141821",
+    muted: "#515b6e",
+    divider: "#d5dbe6",
+    accent: "#2456d6",
+    sevHigh: "#c92a2a",
+    sevMedium: "#d98200",
+    sevLow: "#7a8394",
+  };
+
+  const rawSev = String(payload.severity || "LOW").toUpperCase();
+  const sevWord = rawSev === "HIGH" ? "High" : rawSev === "MEDIUM" ? "Medium" : "Low";
+  const sevColor =
+    rawSev === "HIGH" ? palette.sevHigh : rawSev === "MEDIUM" ? palette.sevMedium : palette.sevLow;
 
   const toast = document.createElement("div");
   toast.id = "rio-selection-toast";
   toast.setAttribute("role", "status");
   toast.style.cssText = [
+    "color-scheme: light",
     "position: fixed",
     "top: 18px",
     "right: 18px",
@@ -823,12 +825,10 @@ function showRioSelectionToast(payload) {
     "max-width: calc(100vw - 36px)",
     `background: ${palette.card}`,
     `color: ${palette.ink}`,
-    `border: 1px solid ${palette.border}`,
-    `border-top: 5px solid ${borderColor}`,
+    `border: 1.5px solid ${palette.ink}`,
     "border-radius: 10px",
     "padding: 12px 14px",
-    "box-shadow: 0 12px 32px rgba(10, 15, 35, 0.24)",
-    'font: 13px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif',
+    'font: 13px/1.45 "SafeShield Space Grotesk", "Space Grotesk", system-ui, -apple-system, sans-serif',
     "box-sizing: border-box",
   ].join(";");
 
@@ -837,11 +837,11 @@ function showRioSelectionToast(payload) {
     "display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;";
 
   const titleWrap = document.createElement("div");
-  titleWrap.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
+  titleWrap.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
 
   const brand = document.createElement("strong");
   brand.textContent = "SafeShield";
-  brand.style.cssText = `font-size:13px;letter-spacing:0.02em;color:${palette.accent};`;
+  brand.style.cssText = `font-size:13px;font-weight:700;color:${palette.ink};`;
   titleWrap.appendChild(brand);
 
   const heading = document.createElement("strong");
@@ -850,19 +850,20 @@ function showRioSelectionToast(payload) {
     : payload.is_cyberbullying
       ? payload.primary_label
       : "Not cyberbullying";
-  heading.style.cssText = `font-size:14px;color:${borderColor};`;
+  heading.style.cssText = `font-size:13px;font-weight:600;color:${payload.offline ? palette.sevHigh : palette.ink};`;
   titleWrap.appendChild(heading);
 
   if (payload.mockMode && !payload.offline) {
     const demo = document.createElement("span");
-    demo.textContent = "Demo mode";
+    demo.textContent = "Demo";
     demo.style.cssText = [
-      "font-size:10px",
+      "font-size:11px",
       "font-weight:600",
       "padding:1px 6px",
-      "border-radius:999px",
-      `border:1px solid ${palette.warn}`,
-      `color:${palette.warn}`,
+      "border-radius:4px",
+      `border:1.5px solid ${palette.ink}`,
+      `color:${palette.ink}`,
+      `background:${palette.card}`,
     ].join(";");
     titleWrap.appendChild(demo);
   }
@@ -872,13 +873,14 @@ function showRioSelectionToast(payload) {
   closeBtn.textContent = "\u00d7";
   closeBtn.setAttribute("aria-label", "Dismiss SafeShield notification");
   closeBtn.style.cssText = [
-    "background:none",
-    "border:none",
-    `color:${palette.muted}`,
-    "font-size:18px",
+    `background:${palette.card}`,
+    `border:1.5px solid ${palette.ink}`,
+    "border-radius:6px",
+    `color:${palette.ink}`,
+    "font-size:14px",
     "line-height:1",
     "cursor:pointer",
-    "padding:0 2px",
+    "padding:2px 6px",
   ].join(";");
   closeBtn.addEventListener("click", () => toast.remove());
 
@@ -886,14 +888,25 @@ function showRioSelectionToast(payload) {
   toast.appendChild(header);
 
   const body = document.createElement("div");
+  body.style.cssText = `display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;color:${palette.ink};margin-bottom:6px;`;
   if (payload.offline) {
     body.textContent =
       payload.error || "Can't reach http://127.0.0.1:8000. Check that uvicorn is running.";
   } else {
+    const sevWrap = document.createElement("span");
+    sevWrap.style.cssText = "display:inline-flex;align-items:center;gap:5px;font-weight:600;";
+    const sq = document.createElement("span");
+    sq.style.cssText = `width:8px;height:8px;display:inline-block;background:${sevColor};`;
+    const sevLabel = document.createElement("span");
+    sevLabel.textContent = sevWord;
+    sevWrap.append(sq, sevLabel);
+
     const pct = Math.round((payload.confidence || 0) * 100);
-    body.textContent = `Severity: ${payload.severity}. Confidence: ${pct}%.${payload.cached ? " (Cached)" : ""}`;
+    const meta = document.createElement("span");
+    meta.style.cssText = `color:${palette.muted};font-size:12px;`;
+    meta.textContent = `${pct}% confidence${payload.cached ? " (cached)" : ""}`;
+    body.append(sevWrap, meta);
   }
-  body.style.cssText = `color:${palette.ink};margin-bottom:6px;`;
   toast.appendChild(body);
 
   if (payload.snippet) {
@@ -902,7 +915,7 @@ function showRioSelectionToast(payload) {
     quote.style.cssText = [
       `color:${palette.muted}`,
       "font-size:12px",
-      `border-left:2px solid ${palette.border}`,
+      `border-left:1.5px solid ${palette.divider}`,
       "padding-left:8px",
       "overflow-wrap:anywhere",
     ].join(";");
@@ -985,7 +998,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       await chrome.scripting.executeScript({
         target: { tabId: tab.id },
         func: showRioSelectionToast,
-        args: [payload],
+        args: [{ ...payload, fontUrl: chrome.runtime.getURL("fonts/SpaceGrotesk-Variable.ttf") }],
       });
     } catch {
       // Restricted pages (e.g. chrome://) can't be scripted; result is still saved for the popup.

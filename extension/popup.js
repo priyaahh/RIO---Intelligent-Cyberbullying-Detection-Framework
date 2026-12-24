@@ -14,8 +14,7 @@ const els = {
   siteOrigin: document.getElementById("site-origin"),
   siteToggleBtn: document.getElementById("site-toggle-btn"),
   siteFeedback: document.getElementById("site-feedback"),
-  scannedCount: document.getElementById("scanned-count"),
-  flaggedCount: document.getElementById("flagged-count"),
+  scanSummary: document.getElementById("scan-summary"),
   breakdownList: document.getElementById("breakdown-list"),
   recentFlags: document.getElementById("recent-flags"),
   selectionPanel: document.getElementById("selection-panel"),
@@ -30,6 +29,29 @@ function setFeedback(message = "") {
   els.siteFeedback.hidden = !message;
 }
 
+function formatSeverity(sev) {
+  const upper = (sev || "MEDIUM").toUpperCase();
+  if (upper === "HIGH") return "High";
+  if (upper === "LOW") return "Low";
+  return "Medium";
+}
+
+function createSeverityIndicator(severity) {
+  const word = formatSeverity(severity);
+  const wrap = document.createElement("span");
+  wrap.className = "severity-indicator";
+
+  const sq = document.createElement("span");
+  sq.className = `sev-square sev-${word.toLowerCase()}`;
+  sq.setAttribute("aria-hidden", "true");
+
+  const text = document.createElement("span");
+  text.textContent = word;
+
+  wrap.append(sq, text);
+  return wrap;
+}
+
 function renderStatus(state) {
   const { enabled, siteEnabled, health } = state;
   const offline = health?.online === false;
@@ -42,7 +64,7 @@ function renderStatus(state) {
       health?.error || "API offline: can't reach http://127.0.0.1:8000.";
   }
 
-  els.statusPill.className = "status-pill";
+  els.statusPill.className = "status-text";
   if (offline) {
     els.statusPill.textContent = "API offline";
     els.statusPill.classList.add("offline");
@@ -78,28 +100,38 @@ function renderSiteControl(state) {
 
 function renderBreakdown(stats) {
   const categories = stats?.categories || {};
-  const maxVal = Math.max(1, stats?.flagged || 0);
+  const maxVal = Math.max(
+    1,
+    ...CATEGORIES.map((label) => categories[label] || 0)
+  );
   els.breakdownList.textContent = "";
 
   for (const label of CATEGORIES) {
     const count = categories[label] || 0;
+    const pct = count > 0 ? Math.max((count / maxVal) * 100, 6) : 0;
+
     const row = document.createElement("div");
     row.className = "breakdown-row";
 
     const name = document.createElement("span");
+    name.className = "breakdown-label";
     name.textContent = label;
 
-    const meter = document.createElement("meter");
-    meter.min = 0;
-    meter.max = maxVal;
-    meter.value = count;
-    meter.setAttribute("aria-label", `${label}: ${count}`);
+    const track = document.createElement("div");
+    track.className = "breakdown-track";
+    track.setAttribute("role", "img");
+    track.setAttribute("aria-label", `${label}: ${count}`);
+
+    const fill = document.createElement("div");
+    fill.className = "breakdown-fill";
+    fill.style.width = `${pct}%`;
+    track.appendChild(fill);
 
     const countEl = document.createElement("span");
     countEl.className = "breakdown-count";
     countEl.textContent = String(count);
 
-    row.append(name, meter, countEl);
+    row.append(name, track, countEl);
     els.breakdownList.appendChild(row);
   }
 }
@@ -118,8 +150,6 @@ function renderRecentFlags(stats) {
 
   for (const item of flags.slice(0, 5)) {
     const li = document.createElement("li");
-    const severity = (item.severity || "MEDIUM").toUpperCase();
-    li.dataset.severity = severity;
 
     const snippet = document.createElement("span");
     snippet.className = "flag-snippet";
@@ -132,10 +162,7 @@ function renderRecentFlags(stats) {
     label.className = "flag-label";
     label.textContent = item.label || "Flagged";
 
-    const sev = document.createElement("span");
-    sev.className = "sev-tag";
-    sev.dataset.severity = severity;
-    sev.textContent = severity;
+    const sev = createSeverityIndicator(item.severity);
 
     const conf = document.createElement("span");
     conf.textContent = `${Math.round((item.confidence || 0) * 100)}%`;
@@ -163,7 +190,6 @@ function renderLastSelection(selection) {
   els.selectionResult.className = "selection-card";
 
   if (selection.offline) {
-    els.selectionResult.classList.add("offline");
     const title = document.createElement("strong");
     title.textContent = "API offline";
     const meta = document.createElement("span");
@@ -173,26 +199,27 @@ function renderLastSelection(selection) {
     return;
   }
 
-  if (selection.is_cyberbullying) {
-    els.selectionResult.classList.add("flagged");
-  }
+  const head = document.createElement("div");
+  head.className = "selection-head";
 
   const title = document.createElement("strong");
   title.textContent = selection.is_cyberbullying
     ? selection.primary_label
     : "Not cyberbullying";
 
+  head.append(title, createSeverityIndicator(selection.severity));
+
   const details = document.createElement("span");
   details.className = "selection-meta";
   const pct = Math.round((selection.confidence || 0) * 100);
   const demoNote = selection.mockMode ? " \u2022 Demo mode" : "";
-  details.textContent = `Severity: ${selection.severity} \u2022 Confidence: ${pct}%${demoNote}`;
+  details.textContent = `Confidence: ${pct}%${demoNote}`;
 
   const quote = document.createElement("span");
   quote.className = "selection-meta";
   quote.textContent = selection.snippet ? `"${selection.snippet}"` : "";
 
-  els.selectionResult.append(title, details);
+  els.selectionResult.append(head, details);
   if (selection.snippet) els.selectionResult.appendChild(quote);
 }
 
@@ -202,8 +229,9 @@ function render(state) {
   renderStatus(state);
   renderSiteControl(state);
 
-  els.scannedCount.textContent = String(state.stats?.scanned || 0);
-  els.flaggedCount.textContent = String(state.stats?.flagged || 0);
+  const scanned = state.stats?.scanned || 0;
+  const flagged = state.stats?.flagged || 0;
+  els.scanSummary.textContent = `${scanned} scanned, ${flagged} flagged`;
   renderBreakdown(state.stats);
   renderRecentFlags(state.stats);
   renderLastSelection(state.lastSelectionCheck);

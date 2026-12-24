@@ -159,6 +159,8 @@
     el.classList.add("rio-hidden");
 
     const severity = (verdict.severity || "MEDIUM").toUpperCase();
+    const severityWord =
+      severity === "HIGH" ? "High" : severity === "LOW" ? "Low" : "Medium";
     const confidencePct = Math.round((verdict.confidence || 0) * 100);
 
     const warning = document.createElement("div");
@@ -179,8 +181,13 @@
 
     const badge = document.createElement("span");
     badge.className = "rio-severity-badge";
-    badge.dataset.severity = severity;
-    badge.textContent = severity;
+    const sq = document.createElement("span");
+    sq.className = "rio-sev-square";
+    sq.dataset.severity = severity;
+    sq.setAttribute("aria-hidden", "true");
+    const sevText = document.createElement("span");
+    sevText.textContent = severityWord;
+    badge.append(sq, sevText);
 
     const confidence = document.createElement("span");
     confidence.className = "rio-confidence";

@@ -1,6 +1,18 @@
-/* RIO Cyberbullying Detection - Content Script Styles
- * Visual palette mirrors frontend/src/App.css (light & dark mode).
+/* SafeShield - Content Script Styles
+ * Matches frontend/src/App.css strictly:
+ * Forced light theme, #ffffff panels, 1.5px #141821 outlines, #2456d6 blue accent.
+ * Severity: small solid square + word (red/amber/grey).
+ * No gradients, shadows, glows, coloured borders, filled pills, or all caps.
  */
+
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("chrome-extension://__MSG_@@extension_id__/fonts/SpaceGrotesk-Variable.ttf")
+    format("truetype");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
 
 .rio-hidden {
   filter: blur(7px) !important;
@@ -9,54 +21,42 @@
 }
 
 .rio-warning {
-  --rio-bg: light-dark(#f3f5fb, #141a2b);
-  --rio-card: light-dark(#ffffff, #1e2640);
-  --rio-ink: light-dark(#17203a, #e8ecf8);
-  --rio-muted: light-dark(#4d5a7a, #aeb9d8);
-  --rio-border: light-dark(#d8dff0, #344068);
-  --rio-accent: #4b47d6;
-  --rio-flag: #c2334d;
-  --rio-warn: #d99a00;
-  --rio-safe: #17805c;
+  --rio-bg: #eef1f6;
+  --rio-card: #ffffff;
+  --rio-ink: #141821;
+  --rio-muted: #515b6e;
+  --rio-accent: #2456d6;
+  --rio-sev-high: #c92a2a;
+  --rio-sev-medium: #d98200;
+  --rio-sev-low: #7a8394;
 
-  color-scheme: light dark;
+  color-scheme: light;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
   margin: 6px 0 10px;
-  padding: 8px 12px;
+  padding: 9px 12px;
   background: var(--rio-card);
   color: var(--rio-ink);
-  border: 1px solid var(--rio-border);
-  border-left: 4px solid var(--rio-flag);
-  border-radius: 8px;
-  font: 13px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif;
-  box-shadow: 0 2px 8px rgba(15, 22, 48, 0.08);
+  border: 1.5px solid var(--rio-ink);
+  border-radius: 10px;
+  font: 13px/1.4 "Space Grotesk", system-ui, -apple-system, sans-serif;
   box-sizing: border-box;
-}
-
-.rio-warning[data-severity="MEDIUM"] {
-  border-left-color: var(--rio-warn);
-}
-
-.rio-warning[data-severity="LOW"] {
-  border-left-color: var(--rio-accent);
 }
 
 .rio-warning-info {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
+  gap: 6px 10px;
   min-width: 0;
 }
 
 .rio-warning-brand {
   font-weight: 700;
-  color: var(--rio-accent);
-  letter-spacing: 0.02em;
+  color: var(--rio-ink);
 }
 
 .rio-warning-label {
@@ -65,23 +65,32 @@
 }
 
 .rio-severity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rio-ink);
+}
+
+.rio-sev-square {
+  width: 8px;
+  height: 8px;
   display: inline-block;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #ffffff;
-  background: var(--rio-flag);
+  flex-shrink: 0;
+  background: var(--rio-sev-low);
 }
 
-.rio-severity-badge[data-severity="MEDIUM"] {
-  background: #b07a00;
+.rio-sev-square[data-severity="HIGH"] {
+  background: var(--rio-sev-high);
 }
 
-.rio-severity-badge[data-severity="LOW"] {
-  background: var(--rio-accent);
+.rio-sev-square[data-severity="MEDIUM"] {
+  background: var(--rio-sev-medium);
+}
+
+.rio-sev-square[data-severity="LOW"] {
+  background: var(--rio-sev-low);
 }
 
 .rio-confidence {
@@ -91,22 +100,23 @@
 }
 
 .rio-demo-tag {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   padding: 1px 6px;
-  border-radius: 999px;
-  border: 1px solid var(--rio-warn);
-  color: var(--rio-warn);
+  border-radius: 4px;
+  border: 1.5px solid var(--rio-ink);
+  background: var(--rio-card);
+  color: var(--rio-ink);
 }
 
 .rio-toggle-btn {
   appearance: none;
-  padding: 4px 12px;
-  border: 1px solid var(--rio-accent);
-  border-radius: 6px;
-  background: transparent;
+  padding: 5px 12px;
+  border: 1.5px solid var(--rio-ink);
+  border-radius: 8px;
+  background: var(--rio-card);
   color: var(--rio-ink);
-  font: 600 12px/1.3 "Segoe UI", system-ui, sans-serif;
+  font: 600 12px/1.2 "Space Grotesk", system-ui, -apple-system, sans-serif;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -117,26 +127,24 @@
 }
 
 .rio-notice {
-  color-scheme: light dark;
+  color-scheme: light;
   position: fixed;
   bottom: 16px;
   right: 16px;
   z-index: 2147483646;
   padding: 7px 12px;
-  border-radius: 999px;
-  border: 1px solid light-dark(#d8dff0, #344068);
-  border-left: 4px solid #4b47d6;
-  background: light-dark(#ffffff, #1e2640);
-  color: light-dark(#17203a, #e8ecf8);
-  font: 600 12px/1.2 "Segoe UI", system-ui, -apple-system, sans-serif;
-  box-shadow: 0 4px 14px rgba(10, 15, 35, 0.16);
+  border-radius: 8px;
+  border: 1.5px solid #141821;
+  background: #ffffff;
+  color: #141821;
+  font: 600 12px/1.2 "Space Grotesk", system-ui, -apple-system, sans-serif;
   pointer-events: none;
 }
 
 .rio-notice.rio-notice-demo {
-  border-left-color: #d99a00;
+  color: #141821;
 }
 
 .rio-notice.rio-notice-offline {
-  border-left-color: #c2334d;
+  color: #c92a2a;
 }

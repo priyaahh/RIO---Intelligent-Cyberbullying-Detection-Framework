@@ -259,7 +259,7 @@ export default function AlertsView({ onHealthError, demoActive = false }) {
             <p>
               {hasFilters
                 ? "Try clearing your filters to see all captured comments."
-                : "Enable the RIO extension on a site (such as extension/test-page.html) and scroll through comments to capture alerts here."}
+                : "Enable the SafeShield extension on a site (such as extension/test-page.html) and scroll through comments to capture alerts here."}
             </p>
             {hasFilters && (
               <button type="button" className="btn small" onClick={clearFilters}>

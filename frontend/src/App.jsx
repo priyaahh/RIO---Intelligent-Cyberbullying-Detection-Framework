@@ -88,7 +88,7 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar-wrap">
         <div className="topbar" role="navigation" aria-label="Primary navigation">
-          <span className="brand-wordmark">RIO</span>
+          <span className="brand-wordmark">SafeShield</span>
           <nav className="topbar-nav">
             {NAV_ITEMS.map((item) => (
               <button
@@ -133,7 +133,7 @@ export default function App() {
               <div>
                 <h2>Analyse comment</h2>
                 <p className="page-desc">
-                  Check a single comment against the RIO multi-agent detection pipeline.
+                  Check a single comment against the SafeShield multi-agent detection pipeline.
                 </p>
               </div>
             </div>
@@ -216,7 +216,7 @@ export default function App() {
               <div>
                 <h2>Analysis history</h2>
                 <p className="page-desc">
-                  All comments evaluated through the RIO pipeline and stored in SQLite.
+                  All comments evaluated through the SafeShield pipeline and stored in SQLite.
                 </p>
               </div>
               <button type="button" className="btn small" onClick={openHistory}>
@@ -237,7 +237,7 @@ export default function App() {
               {history.length === 0 ? (
                 <div className="empty-state">
                   <h3>No comments analysed yet</h3>
-                  <p>Use the Analyse tab or scan comments with the RIO extension to populate history.</p>
+                  <p>Use the Analyse tab or scan comments with the SafeShield extension to populate history.</p>
                 </div>
               ) : (
                 <div className="table-scroll">
