@@ -114,12 +114,12 @@
     notice.classList.remove("rio-notice-demo", "rio-notice-offline");
     if (apiOffline) {
       notice.classList.add("rio-notice-offline");
-      notice.textContent = "RIO \u2022 API offline";
+      notice.textContent = "SafeShield \u2022 API offline";
     } else if (mockMode) {
       notice.classList.add("rio-notice-demo");
-      notice.textContent = "RIO \u2022 Demo mode active";
+      notice.textContent = "SafeShield \u2022 Demo mode active";
     } else {
-      notice.textContent = "RIO \u2022 Protection active";
+      notice.textContent = "SafeShield \u2022 Protection active";
     }
     if (!notice.isConnected && document.body) {
       document.body.appendChild(notice);
@@ -171,7 +171,7 @@
 
     const brand = document.createElement("span");
     brand.className = "rio-warning-brand";
-    brand.textContent = "RIO";
+    brand.textContent = "SafeShield";
 
     const label = document.createElement("span");
     label.className = "rio-warning-label";

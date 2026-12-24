@@ -1,7 +1,7 @@
-# RIO Chrome Extension (Manifest V3)
+# SafeShield Chrome Extension (Manifest V3)
 
-Browser extension for **RIO — Intelligent Cyberbullying Detection Framework**.
-Connects directly to the local RIO FastAPI service at `http://127.0.0.1:8000`
+Browser extension for **SafeShield** (powered by the local RIO cyberbullying detection backend).
+Connects directly to the local FastAPI service at `http://127.0.0.1:8000`
 and matches the visual style of `frontend/src`.
 
 ## Features
@@ -24,13 +24,13 @@ and matches the visual style of `frontend/src`.
   flagged counts, category breakdown (`Threat`, `Hate Speech`, `Harassment`, `Insult`),
   recent flags, last right-click selection check, **Demo mode** / **API offline**
   notices, and a link to `http://localhost:5173`.
-- **Right-click check**: highlight any text → right-click → **Check with RIO**.
+- **Right-click check**: highlight any text → right-click → **Check with SafeShield**.
 - **Privacy guardrails**: never reads `<input>`, `<textarea>`, `<select>`,
   `[type="password"]`, `[contenteditable]`, forms, or `[data-private]` elements.
 
 ## Load the Extension Unpacked
 
-1. **Start the RIO API** from the repository root:
+1. **Start the SafeShield API** from the repository root:
    ```powershell
    uvicorn api.main:app --reload --port 8000
    ```
@@ -52,7 +52,7 @@ and matches the visual style of `frontend/src`.
    extension/
    ```
 
-5. *(Optional)* Pin **RIO Cyberbullying Detection** to the toolbar so you can see
+5. *(Optional)* Pin **SafeShield** to the toolbar so you can see
    the flagged-count badge.
 
 ## Test with the Local Sample Page
@@ -67,13 +67,13 @@ Open `http://127.0.0.1:5500/test-page.html` in Chrome.
 
 **Option B — Direct `file://` URL:**
 
-1. On `chrome://extensions`, click **Details** on RIO Cyberbullying Detection.
+1. On `chrome://extensions`, click **Details** on SafeShield.
 2. Turn on **Allow access to file URLs**.
 3. Open `extension/test-page.html` in Chrome.
 
 ### What to verify on `test-page.html`
 
-1. Open the RIO popup, confirm **Protection** starts **Off**, turn it **On**, and
+1. Open the SafeShield popup, confirm **Protection** starts **Off**, turn it **On**, and
    click **Enable** for the test site (approve the browser permission prompt).
 2. Confirm toxic sample comments are blurred with label, severity, confidence, and a
    **Show** button that toggles to **Hide**.
@@ -83,7 +83,7 @@ Open `http://127.0.0.1:5500/test-page.html` in Chrome.
    counted in the badge and popup.
 5. Check the **Privacy check** section: none of the inputs, password fields,
    textarea, contenteditable draft, or `data-private` note should be blurred.
-6. Select any text on the page, right-click, and click **Check with RIO**.
+6. Select any text on the page, right-click, and click **Check with SafeShield**.
 7. Stop `uvicorn` and click **Retry** in the popup to verify the clear **API offline**
    message and `!` toolbar badge.
 

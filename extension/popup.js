@@ -272,7 +272,7 @@ els.siteToggleBtn.addEventListener("click", async () => {
         origins: [urlInfo.pattern],
       });
       if (!granted) {
-        setFeedback("Permission denied. RIO will not scan this site.");
+        setFeedback("Permission denied. SafeShield will not scan this site.");
         els.siteToggleBtn.disabled = false;
         return;
       }
@@ -282,7 +282,7 @@ els.siteToggleBtn.addEventListener("click", async () => {
         origin: urlInfo.origin,
       });
       if (!res?.ok) {
-        setFeedback(res?.error || "Could not enable RIO on this site.");
+        setFeedback(res?.error || "Could not enable SafeShield on this site.");
       }
     }
   } catch (err) {

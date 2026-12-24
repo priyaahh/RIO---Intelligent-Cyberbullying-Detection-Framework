@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "RIO Cyberbullying Detection",
+  "name": "SafeShield",
   "version": "1.0.0",
-  "description": "Opt-in cyberbullying detection powered by the local RIO multi-agent API.",
+  "description": "Opt-in cyberbullying detection powered by the local SafeShield multi-agent API.",
   "permissions": [
     "storage",
     "contextMenus",
@@ -23,7 +23,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "RIO Cyberbullying Detection",
+    "default_title": "SafeShield",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",

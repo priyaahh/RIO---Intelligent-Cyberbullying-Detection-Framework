@@ -658,7 +658,7 @@ async function syncContentScripts() {
         },
       ]);
     } catch (err) {
-      console.warn("RIO: failed to register content script", err);
+      console.warn("SafeShield: failed to register content script", err);
     }
   }
 }
@@ -770,7 +770,7 @@ async function setupContextMenu() {
   }
   chrome.contextMenus.create({
     id: CONTEXT_MENU_ID,
-    title: "Check with RIO",
+    title: "Check with SafeShield",
     contexts: ["selection"],
   });
 }
@@ -840,7 +840,7 @@ function showRioSelectionToast(payload) {
   titleWrap.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
 
   const brand = document.createElement("strong");
-  brand.textContent = "RIO";
+  brand.textContent = "SafeShield";
   brand.style.cssText = `font-size:13px;letter-spacing:0.02em;color:${palette.accent};`;
   titleWrap.appendChild(brand);
 
@@ -870,7 +870,7 @@ function showRioSelectionToast(payload) {
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
   closeBtn.textContent = "\u00d7";
-  closeBtn.setAttribute("aria-label", "Dismiss RIO notification");
+  closeBtn.setAttribute("aria-label", "Dismiss SafeShield notification");
   closeBtn.style.cssText = [
     "background:none",
     "border:none",
