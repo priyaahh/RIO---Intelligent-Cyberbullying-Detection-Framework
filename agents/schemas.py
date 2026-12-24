@@ -45,3 +45,28 @@ class BatchInput(BaseModel):
 class SingleInput(BaseModel):
     text: str
 
+
+class AlertInput(BaseModel):
+    text: str
+    label: str
+    severity: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    site: str
+    page_url: str
+    page_title: str = ""
+    demo: bool = False
+
+
+class AlertRecord(BaseModel):
+    id: int
+    text: str
+    label: str
+    severity: str
+    confidence: float
+    site: str
+    page_url: str
+    page_title: str = ""
+    demo: bool = False
+    created_at: str
+    created: Optional[bool] = None
+

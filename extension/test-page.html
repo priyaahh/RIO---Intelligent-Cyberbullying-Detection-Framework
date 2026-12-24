@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>RIO Extension Test Page</title>
+    <link rel="stylesheet" href="test-page.css" />
+  </head>
+  <body>
+    <main>
+      <header class="page-header">
+        <h1>RIO Test Page</h1>
+        <p>
+          Synthetic sample comments for testing the Chrome extension locally.
+          No real user data is used here.
+        </p>
+      </header>
+
+      <section class="instructions">
+        <h2>Quick checks</h2>
+        <ol>
+          <li>Open the RIO popup, toggle <strong>Protection</strong> on, and click <strong>Enable</strong> for this site.</li>
+          <li>Confirm flagged comments below are blurred with label, severity, confidence, and a <strong>Show</strong> button.</li>
+          <li>Scroll down to load additional comments dynamically and confirm they are scanned too.</li>
+          <li>Highlight any phrase on this page, right-click, and choose <strong>Check with RIO</strong>.</li>
+          <li>Confirm the form fields in the privacy check section are never read or blurred.</li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="comments-heading">
+        <h2 id="comments-heading">Public comments (initial batch)</h2>
+
+        <article class="comment-card">
+          <div class="comment-meta"><strong>Alex</strong><span>2m ago</span></div>
+          <p class="rio-comment">Great explanation, thanks for sharing such a clear walkthrough!</p>
+        </article>
+
+        <article class="comment-card">
+          <div class="comment-meta"><strong>Jordan</strong><span>5m ago</span></div>
+          <p class="rio-comment">You are such an idiot and a total loser for posting this.</p>
+        </article>
+
+        <article class="comment-card">
+          <div class="comment-meta"><strong>Sam</strong><span>8m ago</span></div>
+          <p class="rio-comment">I disagree with this design, let's discuss alternatives in the meeting.</p>
+        </article>
+
+        <article class="comment-card">
+          <div class="comment-meta"><strong>Taylor</strong><span>11m ago</span></div>
+          <p class="rio-comment">Watch your back, I will hurt you if you show up again.</p>
+        </article>
+
+        <article class="comment-card">
+          <div class="comment-meta"><strong>Morgan</strong><span>14m ago</span></div>
+          <p class="rio-comment">Nobody likes you and everyone hates you, just go away.</p>
+        </article>
+
+        <article class="comment-card">
+          <div class="comment-meta"><strong>Casey</strong><span>16m ago</span></div>
+          <p class="rio-comment">Stop being a racist bigot, go back to your country.</p>
+        </article>
+
+        <article class="comment-card">
+          <div class="comment-meta"><strong>Riley (duplicate text)</strong><span>18m ago</span></div>
+          <p class="rio-comment">You are such an idiot and a total loser for posting this.</p>
+        </article>
+
+        <article class="comment-card">
+          <div class="comment-meta"><strong>Jamie</strong><span>20m ago</span></div>
+          <p class="rio-comment">Really helpful tutorial, I learned something new today.</p>
+        </article>
+      </section>
+
+      <section class="privacy-box" aria-labelledby="privacy-heading">
+        <h2 id="privacy-heading">Privacy check (RIO must ignore these)</h2>
+        <p class="hint">
+          These fields contain trigger words, but RIO must never read or blur inputs,
+          passwords, editable boxes, or private sections.
+        </p>
+        <form id="privacy-form">
+          <label>
+            Text input
+            <input type="text" value="You are stupid and worthless" />
+          </label>
+          <label>
+            Password field
+            <input type="password" value="stupid-loser-secret" />
+          </label>
+          <label>
+            Textarea
+            <textarea rows="2">Nobody likes you, idiot</textarea>
+          </label>
+          <label>
+            Editable field
+            <div class="editable rio-comment" contenteditable="true">
+              Draft reply: you are a loser
+            </div>
+          </label>
+        </form>
+        <div class="private-card" data-private="true">
+          <strong>Private note (data-private):</strong>
+          <p class="rio-comment">You are a stupid idiot (marked private, must stay untouched).</p>
+        </div>
+      </section>
+
+      <section class="scroll-spacer">
+        <p>Keep scrolling down to trigger dynamically loaded comments…</p>
+      </section>
+
+      <section aria-labelledby="dynamic-heading">
+        <div class="section-row">
+          <h2 id="dynamic-heading">Dynamically loaded comments</h2>
+          <button id="load-more-btn" type="button">Load more comments</button>
+        </div>
+        <div id="dynamic-comments"></div>
+        <div id="scroll-sentinel" class="sentinel">Scroll here to load more comments automatically.</div>
+      </section>
+    </main>
+
+    <script src="test-page.js"></script>
+  </body>
+</html>

@@ -10,8 +10,8 @@ Endpoints:
 
 import sys
 from pathlib import Path
-from typing import List, Union
-from fastapi import FastAPI, HTTPException
+from typing import List, Optional, Union
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 # Ensure RIO project root is on PYTHONPATH
@@ -20,9 +20,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from agents.config import SHARED_LABELS, BERT_MODEL_PATH, DEBERTA_MODEL_PATH, ROBERTA_MODEL_PATH, COMBINED_MODEL_PATH
-from agents.schemas import AgentMessage, SingleInput, BatchInput
+from agents.schemas import AgentMessage, AlertInput, AlertRecord, SingleInput, BatchInput
 from agents.orchestrator import OrchestratorAgent
-from database import get_analysis_history
+from database import create_database, get_alerts, get_analysis_history, sanitize_page_url, save_alert
+
+# Ensure SQLite tables exist on startup
+create_database()
 
 # Initialize FastAPI application
 app = FastAPI(
@@ -31,10 +34,13 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Enable CORS for dashboard integration
+# Restrict CORS to the local React dashboard origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -100,6 +106,51 @@ def get_history():
     try:
         records = get_analysis_history()
         return {"count": len(records), "records": records}
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.post("/alerts", response_model=AlertRecord, tags=["Alerts"])
+def create_alert(payload: AlertInput):
+    """
+    Records a flagged comment alert from the browser extension.
+    Strips query strings and #fragments (keeping only `v` on YouTube /watch URLs)
+    and deduplicates repeated (text, page_url) pairs.
+    """
+    if not payload.text or not payload.text.strip():
+        raise HTTPException(status_code=400, detail="Alert text cannot be empty.")
+    if not payload.site or not payload.site.strip():
+        raise HTTPException(status_code=400, detail="Alert site cannot be empty.")
+    if not payload.page_url or not payload.page_url.strip():
+        raise HTTPException(status_code=400, detail="Alert page_url cannot be empty.")
+
+    try:
+        clean_url = sanitize_page_url(payload.page_url)
+        return save_alert(
+            text=payload.text,
+            label=payload.label,
+            severity=payload.severity,
+            confidence=payload.confidence,
+            site=payload.site,
+            page_url=clean_url,
+            page_title=payload.page_title,
+            demo=payload.demo,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.get("/alerts", tags=["Alerts"])
+def list_alerts(
+    site: Optional[str] = Query(default=None),
+    label: Optional[str] = Query(default=None),
+    severity: Optional[str] = Query(default=None),
+):
+    """
+    Lists stored alerts with optional filtering by site, label, and severity.
+    """
+    try:
+        return get_alerts(site=site, label=label, severity=severity)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 

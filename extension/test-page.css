@@ -1,0 +1,174 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f3f5fb, #141a2b);
+  --card: light-dark(#ffffff, #1e2640);
+  --ink: light-dark(#17203a, #e8ecf8);
+  --muted: light-dark(#526082, #a9b5d6);
+  --border: light-dark(#d8dff0, #2f3a5c);
+  --accent: #4b47d6;
+  --safe: #17805c;
+  --flag: #c2334d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+main {
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 28px 16px 64px;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 2.2rem;
+  letter-spacing: -0.02em;
+}
+
+.page-header p {
+  margin: 6px 0 20px;
+  color: var(--muted);
+}
+
+h2 {
+  font-size: 1.05rem;
+  margin: 24px 0 10px;
+}
+
+.instructions,
+.privacy-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+
+.instructions h2,
+.privacy-box h2 {
+  margin-top: 0;
+}
+
+.instructions ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.instructions li {
+  margin-bottom: 4px;
+}
+
+.comment-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+
+.comment-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.comment-meta strong {
+  color: var(--ink);
+}
+
+.rio-comment {
+  margin: 0;
+}
+
+.hint {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+form label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+input,
+textarea,
+.editable {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+.private-card {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px dashed var(--safe);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.scroll-spacer {
+  min-height: 460px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  margin: 28px 0;
+}
+
+.section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-row h2 {
+  margin: 0;
+}
+
+button {
+  font: 600 13px/1.2 "Segoe UI", system-ui, sans-serif;
+  padding: 8px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sentinel {
+  margin-top: 14px;
+  padding: 14px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
