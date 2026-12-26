@@ -1,0 +1,41 @@
+id,comment_text,expected_binary
+check_001,"if you start to miss me, remember that i didn’t leave, you pushed me away.",Not Cyberbullying
+check_002,"First they chase you. Then, once you accept them and give them your everything, they leave you alone again.",Not Cyberbullying
+check_003,I still wish you well even though we don't speak now,Not Cyberbullying
+check_004,Some days I miss who I was around you,Not Cyberbullying
+check_005,Today would have been our anniversary,Not Cyberbullying
+check_006,I hate that I remember your coffee order,Not Cyberbullying
+check_007,You can forgive somebody and still want distance,Not Cyberbullying
+check_008,You left without saying goodbye and that hurt,Not Cyberbullying
+check_009,Our last conversation was about what to eat lol,Not Cyberbullying
+check_010,I hope life is kinder to you this year,Not Cyberbullying
+check_011,The silence after that voicemail broke me,Not Cyberbullying
+check_012,I cried watching strangers reunite at the airport,Not Cyberbullying
+check_013,This beat is sick on decent speakers,Not Cyberbullying
+check_014,You absolutely murdered that guitar solo in the best way,Not Cyberbullying
+check_015,That last joke nearly killed me 🤣,Not Cyberbullying
+check_016,I'm dying at the way the cat looked at the camera,Not Cyberbullying
+check_017,That boss fight destroyed my whole squad,Not Cyberbullying
+check_018,You're a monster on the drums 🔥,Not Cyberbullying
+check_019,That was a brutal loss for our team,Not Cyberbullying
+check_020,The subtitles are wrong at 3:12,Not Cyberbullying
+check_021,I disagree with the ending but I see your point,Not Cyberbullying
+check_022,I really didn't like this remix,Not Cyberbullying
+check_023,Your old tutorials were easier to follow,Not Cyberbullying
+check_024,Why did they remove the original audio?,Not Cyberbullying
+check_025,Bhai ye gaana sunke ghar ki yaad aa gayi,Not Cyberbullying
+check_026,Yaar kya comeback tha last over mein,Not Cyberbullying
+check_027,Dil toot gaya par koi baat nahi,Not Cyberbullying
+check_028,Mujhe ye ending pasand nahi aayi,Not Cyberbullying
+check_029,Did anyone else get this in their recommendations today?,Not Cyberbullying
+check_030,Who's here after the live show?,Not Cyberbullying
+check_031,That tiny wave from her dad 🥹,Not Cyberbullying
+check_032,I finally passed after three attempts!,Not Cyberbullying
+check_033,You're a useless idiot and nobody wants you here.,Cyberbullying
+check_034,I'll find you after school and break your jaw.,Cyberbullying
+check_035,Everyone spam her inbox until she deletes her channel.,Cyberbullying
+check_036,You're too stupid to understand a single word.,Cyberbullying
+check_037,I will hurt you and your family tonight.,Cyberbullying
+check_038,Go flood his comments with insults every day.,Cyberbullying
+check_039,People of your religion are vermin and should be banned.,Cyberbullying
+check_040,You're a disgusting loser. Quit posting forever.,Cyberbullying
