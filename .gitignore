@@ -21,3 +21,7 @@ Thumbs.db
 # Temporary files
 *.log
 .streamlit/secrets.toml
+
+rio_database.db
+
+models/
