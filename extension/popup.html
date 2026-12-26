@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SafeShield</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div>
+        <h1>SafeShield</h1>
+        <p class="subtitle">Cyberbullying detection</p>
+      </div>
+      <span id="status-pill" class="status-text">Off</span>
+    </header>
+
+    <div id="demo-banner" class="banner" hidden>
+      Demo mode: no trained model is loaded. Results come from word matching.
+    </div>
+
+    <div id="offline-banner" class="banner banner-offline" hidden>
+      <p id="offline-text">API offline: can't reach http://127.0.0.1:8000.</p>
+      <button id="retry-btn" type="button" class="btn-small">Retry</button>
+    </div>
+
+    <section class="panel controls">
+      <div class="control-row">
+        <div>
+          <strong class="control-title">Protection</strong>
+          <span class="control-hint">Off by default</span>
+        </div>
+        <label class="switch" aria-label="Toggle SafeShield protection">
+          <input id="global-toggle" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="control-row">
+        <div class="site-info">
+          <strong class="control-title">This site</strong>
+          <span id="site-origin" class="control-hint">Loading…</span>
+        </div>
+        <button id="site-toggle-btn" type="button" class="btn">Enable</button>
+      </div>
+      <p id="site-feedback" class="feedback" role="status" hidden></p>
+    </section>
+
+    <p id="scan-summary" class="scan-summary" aria-label="Current tab statistics">
+      0 scanned, 0 flagged
+    </p>
+
+    <section class="panel">
+      <h2>Category breakdown</h2>
+      <div id="breakdown-list" class="breakdown"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Recent flags</h2>
+      <ul id="recent-flags" class="flags-list">
+        <li class="empty">No flagged comments on this tab yet.</li>
+      </ul>
+    </section>
+
+    <section id="selection-panel" class="panel" hidden>
+      <h2>Last selection check</h2>
+      <div id="selection-result" class="selection-card"></div>
+    </section>
+
+    <footer class="footer">
+      <a
+        href="http://localhost:5173"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="dashboard-link"
+      >
+        Open dashboard
+      </a>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

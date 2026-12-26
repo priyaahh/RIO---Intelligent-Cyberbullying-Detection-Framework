@@ -1,0 +1,439 @@
+/* SafeShield - Popup Styles
+ * Matches frontend/src/App.css strictly:
+ * Forced light theme, #eef1f6 background, #ffffff panels, 1.5px #141821 outlines,
+ * single #2456d6 blue accent. Severity: solid square + word (red/amber/grey).
+ * No gradients, shadows, glows, coloured top borders, filled pills, or all caps.
+ */
+
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("fonts/SpaceGrotesk-Variable.ttf") format("truetype");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #eef1f6;
+  --panel: #ffffff;
+  --panel-alt: #f4f6fa;
+  --track: #e1e6ef;
+  --divider: #d5dbe6;
+  --ink: #141821;
+  --muted: #515b6e;
+  --accent: #2456d6;
+  --accent-ink: #ffffff;
+  --sev-high: #c92a2a;
+  --sev-medium: #d98200;
+  --sev-low: #7a8394;
+  --outline: 1.5px solid var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 344px;
+  margin: 0;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 13px/1.45 "Space Grotesk", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+h2 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.status-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.status-text.active {
+  color: var(--accent);
+}
+
+.status-text.demo {
+  color: var(--ink);
+}
+
+.status-text.offline {
+  color: var(--sev-high);
+}
+
+.banner {
+  margin-bottom: 12px;
+  padding: 8px 11px;
+  border: var(--outline);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.banner.banner-offline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.banner.banner-offline p {
+  margin: 0;
+}
+
+.panel {
+  background: var(--panel);
+  border: var(--outline);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.site-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.control-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.control-hint {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.divider {
+  height: 1.5px;
+  background: var(--divider);
+  margin: 10px 0;
+}
+
+.feedback {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--sev-high);
+  line-height: 1.35;
+}
+
+/* Toggle switch */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  inset: 0;
+  background: var(--track);
+  border: var(--outline);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.slider::before {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  left: 2.5px;
+  top: 2.5px;
+  background: var(--ink);
+  border-radius: 50%;
+  transition: transform 0.14s ease;
+}
+
+.switch input:checked + .slider {
+  background: var(--accent);
+}
+
+.switch input:checked + .slider::before {
+  background: var(--accent-ink);
+  transform: translateX(18px);
+}
+
+.switch input:focus-visible + .slider {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Buttons */
+.btn,
+.btn-small {
+  font: 600 12px/1.2 "Space Grotesk", system-ui, -apple-system, sans-serif;
+  padding: 7px 12px;
+  border: var(--outline);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled),
+.btn-small:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-small {
+  padding: 5px 10px;
+}
+
+.btn:disabled,
+.btn-small:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Scan summary line */
+.scan-summary {
+  margin: 0 0 12px;
+  padding: 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Category breakdown — flat blue bars */
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.breakdown-row {
+  display: grid;
+  grid-template-columns: 6.4rem 1fr 1.8rem;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+}
+
+.breakdown-label {
+  color: var(--ink);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.breakdown-track {
+  height: 9px;
+  background: var(--track);
+  border: var(--outline);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.breakdown-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.breakdown-count {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* Recent flags */
+.flags-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 176px;
+  overflow-y: auto;
+}
+
+.flags-list li {
+  padding: 8px 0;
+  border-bottom: 1.5px solid var(--divider);
+  overflow-wrap: anywhere;
+}
+
+.flags-list li:first-child {
+  padding-top: 2px;
+}
+
+.flags-list li:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.flags-list li.empty {
+  border-bottom: none;
+  padding: 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.flag-snippet {
+  display: block;
+  font-size: 12px;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+
+.flag-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.flag-label {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Severity: small solid square + sentence-case word */
+.severity-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.sev-square {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  flex-shrink: 0;
+  background: var(--sev-low);
+}
+
+.sev-square.sev-high {
+  background: var(--sev-high);
+}
+
+.sev-square.sev-medium {
+  background: var(--sev-medium);
+}
+
+.sev-square.sev-low {
+  background: var(--sev-low);
+}
+
+/* Selection check */
+.selection-card {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.selection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.selection-meta {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Footer */
+.footer {
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+.dashboard-link {
+  display: inline-block;
+  width: 100%;
+  text-align: center;
+  padding: 9px 12px;
+  border: var(--outline);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.dashboard-link:hover {
+  background: var(--ink);
+  color: var(--accent-ink);
+}
+
+.btn:focus-visible,
+.btn-small:focus-visible,
+.dashboard-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
