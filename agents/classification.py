@@ -213,6 +213,16 @@ class ClassificationAgent:
         scores = self._mock_predict(text, bias="roberta")
         return scores, flags
 
+    def _rio_raw_deberta(self, text):
+        inputs = self.deberta_tok(text, truncation=True, max_length=128,
+                                  padding=True, return_tensors="pt").to(self.device)
+        with torch.no_grad():
+            values = torch.sigmoid(self.deberta_model(**inputs).logits.float())[0].cpu().tolist()
+        names = [self.deberta_model.config.id2label[i] for i in range(len(values))]
+        if len(names) != 6 or set(names) != set(DEBERTA_RAW_LABELS) or not np.isfinite(values).all():
+            raise ValueError("Unexpected DeBERTa labels or invalid scores")
+        return dict(zip(names, values))
+
     def predict_deberta(self, text: str) -> Tuple[Dict[str, float], List[str]]:
         """
         Runs DeBERTa-v3 inference, extracts 6-class multi-label sigmoid probabilities,
@@ -311,7 +321,7 @@ class ClassificationAgent:
         stored externally (Google Drive). Vocabulary derived from real dataset patterns
         in processed/train.csv across all 5 label classes.
         """
-        t = enrich_slang_for_features(text).lower()
+        t = text.strip().lower()
 
         # ── Threat keywords (derived from train.csv Threat class) ─────────────
         threat_kw = [
@@ -388,7 +398,7 @@ class ClassificationAgent:
         def _has_word(word_list, text_lower):
             for item in word_list:
                 if " " in item:
-                    if item in text_lower:
+                    if _re.search(r'\b' + _re.escape(item) + r'\b', text_lower):
                         return True
                 else:
                     if _re.search(r'\b' + _re.escape(item) + r'\b', text_lower):
@@ -429,12 +439,12 @@ class ClassificationAgent:
         Vocabulary mirrors the same dataset-derived keywords as _mock_predict.
         """
         import re as _re
-        t = enrich_slang_for_features(text).lower()
+        t = text.strip().lower()
 
         def _has_word(word_list, text_lower):
             for item in word_list:
                 if " " in item:
-                    if item in text_lower:
+                    if _re.search(r'\b' + _re.escape(item) + r'\b', text_lower):
                         return True
                 else:
                     if _re.search(r'\b' + _re.escape(item) + r'\b', text_lower):
@@ -517,6 +527,76 @@ class ClassificationAgent:
         if not text:
             message.status = "ERROR"
             message.error = "No text available for classification."
+            return message
+
+        # RIO single DeBERTa thresholds v1
+        # The six sigmoid outputs are independent. Use the Kaggle decision
+        # rule before converting scores to the five dashboard categories.
+        if self.deberta_available and not (
+            self.bert_available or self.roberta_available or self.combined_available
+        ):
+            limits = {
+                "toxic": 0.5397717356681824,
+                "severe_toxic": 0.4447154998779297,
+                "obscene": 0.6199890971183777,
+                "threat": 0.21288585662841797,
+                "insult": 0.5532941222190857,
+                "identity_hate": 0.2916865348815918
+            }
+            raw = self._rio_raw_deberta(text)
+            hits = [name for name, cut in limits.items() if raw[name] >= cut]
+            # Prefer specific labels over generic toxicity for display only.
+            display = {"threat": "Threat", "identity_hate": "Hate Speech",
+                       "insult": "Insult", "toxic": "Harassment",
+                       "severe_toxic": "Harassment", "obscene": "Harassment"}
+            specific = [k for k in hits if k in ("threat", "identity_hate", "insult")]
+            if hits:
+                top = max(specific or hits, key=raw.get)
+                label, score = display[top], raw[top]
+            else:
+                label, score = "Not Cyberbullying", 1.0 - max(raw.values())
+            # Independent scores for display, not a calibrated distribution.
+            scores = {"Not Cyberbullying": 1.0 - max(raw.values()),
+                      "Insult": raw["insult"], "Threat": raw["threat"],
+                      "Hate Speech": raw["identity_hate"],
+                      "Harassment": max(raw[k] for k in ("toxic", "severe_toxic", "obscene"))}
+            message.per_model_scores = {"deberta": scores, "ensemble": scores.copy(),
+                                        "deberta_raw": raw}
+            message.primary_label = label
+            message.confidence = score
+            message.is_cyberbullying = bool(hits)
+            message.final_labels = [label]
+            message.model_flags.append("deberta_thresholds_v1")
+            # Trial policy after the trained six-label decision. Never change raw scores.
+            import re as rx
+            s = " ".join(text.lower().replace("’", "'").split())
+            direct = rx.fullmatch(
+                r"(?:i will|i'll|we will|we'll|i am going to|i'm going to) "
+                r"(?:hurt|kill|stab|shoot|beat up|attack) (?:you|your family|you and your family)"
+                r"(?: tonight| tomorrow| after school| today| right now)?[!.]*", s)
+            raid = rx.fullmatch(
+                r"(?:(?:everyone|everybody|guys|all of you)[,!]?[ ])?(?:go )?"
+                r"(?:spam|flood|bombard) (?:his|her|their|@\w+'s) "
+                r"(?:inbox|dms|comments|replies|channel|comment section)"
+                r"(?: with (?:insults|abuse|threats|hate)(?: every day| nonstop| repeatedly)?"
+                r"| until (?:he|she|they) (?:deletes?|removes?|closes?|quits?) (?:his|her|their) (?:account|channel|page|video))"
+                r"[!.]*", s)
+            reaction = rx.search(r"\b(?:reply|replies|comeback|edit|performance|transition|beat drop|scene|punchline|verse|dance|vocals|reaction)\b", s)
+            praise = rx.search(r"\b(?:savage|sick|killer|insane|crazy|fire|slay|slayed|killed it|ate that|no joke)\b", s)
+            directed = rx.search(r"@|\b(?:you|your|u|ur|die|kill|hate|hurt|attack|spam|flood|loser|idiot|stupid|ugly|pathetic|worthless|shut up)\b", s)
+            if direct or (raid and not {"threat","identity_hate"}.intersection(hits)):
+                message.primary_label = "Threat" if direct else "Harassment"
+                message.confidence = raw["threat" if direct else "toxic"]
+                message.is_cyberbullying = True
+                message.model_flags.append("rule_" + message.primary_label.lower())
+            elif hits == ["toxic"] and reaction and praise and not directed:
+                message.primary_label = "Review - general toxicity"
+                message.confidence = raw["toxic"]
+                message.is_cyberbullying = False
+                message.model_flags.append("review_reaction")
+            message.final_labels = [message.primary_label]
+            message.model_flags.append("rio_trial_v2")
+            message.status = "CLASSIFIED"
             return message
 
         bert_scores, bert_flags = self.predict_bert(text)

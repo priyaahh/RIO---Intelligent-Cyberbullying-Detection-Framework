@@ -12,8 +12,8 @@ const MAX_SENT_ALERTS = 500;
 const MAX_RECENT_FLAGS = 10;
 const MAX_TEXT_LENGTH = 2000;
 const HEALTH_STALE_MS = 30000;
-const HEALTH_TIMEOUT_MS = 3500;
-const ANALYZE_TIMEOUT_MS = 15000;
+const HEALTH_TIMEOUT_MS = 8000;
+const ANALYZE_TIMEOUT_MS = 25000; // RIO bounded batches v2
 const YOUTUBE_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com"]);
 
 const BADGE_COLORS = {
@@ -226,6 +226,8 @@ function toVerdict(raw) {
   return {
     is_cyberbullying: raw?.is_cyberbullying === true,
     primary_label: primaryLabel,
+    ruleMatch: Array.isArray(raw?.model_flags) && raw.model_flags.some(f => f === "rule_threat" || f === "rule_harassment"),
+    review: raw?.model_flags?.includes("review_reaction") === true,
     confidence,
     severity,
   };
@@ -295,7 +297,29 @@ async function cacheVerdicts(entries) {
   });
 }
 
+// Keep requests small for CPU inference. Preserve comment order and partial results.
 async function analyzeBatch(rawTexts) {
+  const keys = [...new Set((Array.isArray(rawTexts) ? rawTexts : [])
+    .map(t => normalizeText(t)).filter(t => t.length >= 3))];
+  if (keys.length <= 5) return analyzeChunk(keys);
+  const out = { ok: true, offline: false, results: {}, fromApiCount: 0, fromCacheCount: 0 };
+  for (let start = 0; start < keys.length; start += 5) {
+    const part = await analyzeChunk(keys.slice(start, start + 5));
+    Object.assign(out.results, part.results);
+    out.mockMode = part.mockMode;
+    out.fromApiCount += part.fromApiCount;
+    out.fromCacheCount += part.fromCacheCount;
+    if (part.offline || !part.ok) {
+      out.offline = part.offline;
+      out.error = part.error;
+      out.ok = Object.keys(out.results).length > 0;
+      break;
+    }
+  }
+  return out;
+}
+
+async function analyzeChunk(rawTexts) {
   const uniqueKeys = [];
   const seen = new Set();
   for (const item of Array.isArray(rawTexts) ? rawTexts : []) {
@@ -317,6 +341,8 @@ async function analyzeBatch(rawTexts) {
     };
   }
 
+  // Ensure mockMode/online state is known before reporting verdicts.
+  let health = await checkHealth(false);
   const { textCache } = await getSessionState();
   const results = {};
   const toWait = [];
@@ -324,7 +350,7 @@ async function analyzeBatch(rawTexts) {
   let fromCacheCount = 0;
 
   for (const key of uniqueKeys) {
-    if (Object.prototype.hasOwnProperty.call(textCache, key)) {
+    if (Object.prototype.hasOwnProperty.call(textCache, key) && typeof textCache[key]?.ruleMatch === "boolean") {
       results[key] = textCache[key];
       fromCacheCount += 1;
     } else if (inFlightTexts.has(key)) {
@@ -334,25 +360,20 @@ async function analyzeBatch(rawTexts) {
     }
   }
 
-  // Ensure mockMode/online state is known before reporting verdicts.
-  let health = await checkHealth(false);
   let fromApiCount = 0;
   let offline = false;
   let error = "";
 
   if (toFetch.length > 0) {
     let resolveBatch;
-    let rejectBatch;
-    const batchPromise = new Promise((resolve, reject) => {
-      resolveBatch = resolve;
-      rejectBatch = reject;
-    });
+    // Fulfill with a tagged result. Unobserved per-key promises must never reject.
+    const batchPromise = new Promise(resolve => { resolveBatch = resolve; });
 
     // Store per-key derived promises so other callers awaiting a subset resolve cleanly.
     toFetch.forEach((key, index) => {
       inFlightTexts.set(
         key,
-        batchPromise.then((list) => list[index])
+        batchPromise.then(outcome => outcome.failed ? outcome : { verdict: outcome.list[index] })
       );
     });
 
@@ -373,7 +394,7 @@ async function analyzeBatch(rawTexts) {
       }
 
       const verdicts = data.map(toVerdict);
-      resolveBatch(verdicts);
+      resolveBatch({ list: verdicts });
 
       const cacheEntries = [];
       for (let i = 0; i < toFetch.length; i += 1) {
@@ -388,7 +409,7 @@ async function analyzeBatch(rawTexts) {
         health = await checkHealth(true);
       }
     } catch (err) {
-      rejectBatch(err);
+      resolveBatch({ failed: true, error: err });
       offline = true;
       error =
         err?.name === "AbortError"
@@ -412,13 +433,16 @@ async function analyzeBatch(rawTexts) {
   // Resolve any texts that were already in flight from an overlapping request.
   for (const [key, promise] of toWait) {
     try {
-      const verdict = await promise;
+      const outcome = await promise;
+      if (outcome.failed) throw outcome.error;
+      const verdict = outcome.verdict;
       if (verdict) {
         results[key] = verdict;
         fromCacheCount += 1;
       }
-    } catch {
+    } catch (err) {
       offline = true;
+      if (!error && err?.name === "AbortError") error = "Comment scan timed out. Refresh to retry.";
       if (!error) {
         error = "Can't reach the API at http://127.0.0.1:8000. Check that uvicorn is running.";
       }
@@ -445,7 +469,7 @@ async function analyzeSingle(rawText) {
   let health = await checkHealth(false);
   const { textCache } = await getSessionState();
 
-  if (Object.prototype.hasOwnProperty.call(textCache, key)) {
+  if (Object.prototype.hasOwnProperty.call(textCache, key) && typeof textCache[key]?.ruleMatch === "boolean") {
     return {
       ok: true,
       offline: false,
@@ -572,6 +596,7 @@ async function recordTabResults(tabId, origin, url, items, pageTitle = "") {
         current.categories[label] = (current.categories[label] || 0) + 1;
         current.recentFlags.unshift({
           snippet: makeSnippet(fullText),
+          ruleMatch: item.ruleMatch === true,
           label: item.primary_label || "Flagged",
           severity,
           confidence,
@@ -847,7 +872,7 @@ function showRioSelectionToast(payload) {
   const heading = document.createElement("strong");
   heading.textContent = payload.offline
     ? "API offline"
-    : payload.is_cyberbullying
+    : (payload.is_cyberbullying || payload.review)
       ? payload.primary_label
       : "Not cyberbullying";
   heading.style.cssText = `font-size:13px;font-weight:600;color:${payload.offline ? palette.sevHigh : palette.ink};`;
@@ -904,7 +929,7 @@ function showRioSelectionToast(payload) {
     const pct = Math.round((payload.confidence || 0) * 100);
     const meta = document.createElement("span");
     meta.style.cssText = `color:${palette.muted};font-size:12px;`;
-    meta.textContent = `${pct}% confidence${payload.cached ? " (cached)" : ""}`;
+    meta.textContent = (payload.ruleMatch ? "Rule match" : payload.review ? `Toxicity score: ${pct}%` : `Score: ${pct}%`) + (payload.cached ? " (cached)" : "");
     body.append(sevWrap, meta);
   }
   toast.appendChild(body);

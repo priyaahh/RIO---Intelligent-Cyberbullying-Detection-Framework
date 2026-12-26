@@ -80,7 +80,7 @@ export default function App() {
   }
 
   const scores =
-    result?.per_model_scores?.ensemble ??
+    result?.per_model_scores?.deberta_raw ?? result?.per_model_scores?.ensemble ??
     Object.values(result?.per_model_scores ?? {})[0] ??
     {};
 
@@ -181,7 +181,7 @@ export default function App() {
             {result && (
               <section className="window-panel pad-body verdict">
                 <div className="verdict-head">
-                  <h3>{result.is_cyberbullying ? result.primary_label : "Not cyberbullying"}</h3>
+                  <h3>{result.primary_label || "Not cyberbullying"}</h3>
                   <span className="severity-indicator">
                     <span
                       className={`sev-square sev-${(result.severity || "LOW").toLowerCase()}`}
@@ -194,7 +194,7 @@ export default function App() {
                   </span>
                 </div>
                 <p className="verdict-meta">
-                  Confidence: <strong>{Math.round((result.confidence || 0) * 100)}%</strong>
+                  {result.model_flags?.some(f => f.startsWith("rule_")) ? "Rule match - model signal" : result.model_flags?.includes("review_reaction") ? "Toxicity score" : "Score"}: <strong>{Math.round((result.confidence || 0) * 100)}%</strong>
                 </p>
                 <div className="score-list">
                   {Object.entries(scores).map(([label, value]) => (

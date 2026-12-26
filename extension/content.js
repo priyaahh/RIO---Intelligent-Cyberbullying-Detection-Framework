@@ -4,7 +4,15 @@
 // background service worker, and blurs flagged comments with safe textContent UI.
 
 (() => {
-  if (window.__rioContentLoaded) return;
+  function runtimeReady() {
+    try {
+      const runtime = globalThis.chrome?.runtime;
+      return !!runtime?.id && typeof runtime.sendMessage === "function";
+    } catch {
+      return false;
+    }
+  }
+  if (!runtimeReady() || window.__rioContentLoaded) return;
   window.__rioContentLoaded = true;
 
   const COMMENT_SELECTORS = [
@@ -63,6 +71,34 @@
   let intersectionObserver = null;
   let mockMode = false;
   let apiOffline = false;
+  let disconnected = false;
+  let workerError = false;
+
+  // An old tab can outlive its extension after a reload or update.
+  function disconnectTab() {
+    if (disconnected) return;
+    disconnected = true;
+    active = false;
+    generation += 1;
+    mutationObserver?.disconnect();
+    window.removeEventListener("popstate", scheduleDiscovery);
+    window.removeEventListener("yt-navigate-finish", scheduleDiscovery);
+    cleanup();
+    localVerdictCache.clear();
+    notice.className = "rio-notice rio-notice-offline";
+    notice.textContent = "SafeShield disconnected. Refresh this tab to reconnect.";
+    document.body?.appendChild(notice);
+  }
+
+  async function sendToWorker(message) {
+    try {
+      if (disconnected || !runtimeReady()) throw new Error("Extension disconnected");
+      return await globalThis.chrome.runtime.sendMessage(message);
+    } catch (error) {
+      if (!runtimeReady() || /context invalidated/i.test(String(error))) disconnectTab();
+      throw error;
+    }
+  }
 
   // Per-element state so each DOM node is only scored once per generation/text.
   const processedElements = new WeakMap();
@@ -112,7 +148,10 @@
       return;
     }
     notice.classList.remove("rio-notice-demo", "rio-notice-offline");
-    if (apiOffline) {
+    if (workerError) {
+      notice.classList.add("rio-notice-offline");
+      notice.textContent = "SafeShield messaging error. Refresh this tab.";
+    } else if (apiOffline) {
       notice.classList.add("rio-notice-offline");
       notice.textContent = "SafeShield \u2022 API offline";
     } else if (mockMode) {
@@ -191,7 +230,7 @@
 
     const confidence = document.createElement("span");
     confidence.className = "rio-confidence";
-    confidence.textContent = `${confidencePct}% confidence`;
+    confidence.textContent = verdict.ruleMatch ? "Rule match" : `Score: ${confidencePct}%`;
 
     info.append(brand, label, badge, confidence);
 
@@ -235,7 +274,7 @@
   async function reportProcessedItems(items) {
     if (!items.length || !active) return;
     try {
-      await chrome.runtime.sendMessage({
+      await sendToWorker({
         type: "RIO_RECORD_TAB_RESULTS",
         url: location.href,
         pageTitle: document.title || "",
@@ -270,7 +309,7 @@
               is_cyberbullying: verdict.is_cyberbullying,
               primary_label: verdict.primary_label,
               severity: verdict.severity,
-              confidence: verdict.confidence,
+              confidence: verdict.confidence, ruleMatch: verdict.ruleMatch === true,
               text: key,
               snippet: key,
               demo: mockMode,
@@ -288,13 +327,15 @@
 
     if (toAsk.length > 0) {
       try {
-        const response = await chrome.runtime.sendMessage({
+        const response = await sendToWorker({
           type: "RIO_ANALYZE_BATCH",
           texts: toAsk,
         });
 
         if (!active || currentGen !== generation) return;
 
+        if (!response) throw new Error("No extension response");
+        workerError = false;
         mockMode = response?.mockMode === true;
         apiOffline = response?.offline === true;
         updateNotice();
@@ -313,7 +354,7 @@
                 is_cyberbullying: verdict.is_cyberbullying,
                 primary_label: verdict.primary_label,
                 severity: verdict.severity,
-                confidence: verdict.confidence,
+                confidence: verdict.confidence, ruleMatch: verdict.ruleMatch === true,
                 text: key,
                 snippet: key,
                 demo: mockMode,
@@ -326,7 +367,8 @@
           reportProcessedItems(reportItems);
         }
       } catch {
-        apiOffline = true;
+        if (!active || generation !== currentGen) return;
+        workerError = true;
         updateNotice();
       }
     }
@@ -375,15 +417,17 @@
     discoverTimer = null;
     if (!active) return;
 
+    if (!runtimeReady()) return disconnectTab();
     // Handle SPA route transitions (e.g. YouTube / Reddit navigation).
     if (location.href !== lastUrl) {
       lastUrl = location.href;
       generation += 1;
       cleanup();
       updateNotice();
-      chrome.runtime.sendMessage({ type: "RIO_RESET_TAB", url: location.href }).catch(() => {});
+      sendToWorker({ type: "RIO_RESET_TAB", url: location.href }).catch(() => {});
     }
 
+    if (!active) return;
     const observer = ensureIntersectionObserver();
     const candidates = document.querySelectorAll(COMMENT_SELECTORS);
     for (const el of candidates) {
@@ -440,12 +484,14 @@
   }
 
   async function syncState() {
+    if (disconnected || !runtimeReady()) return disconnectTab();
     try {
       const data = await chrome.storage.local.get({
         enabled: false,
         enabledSites: [],
         health: { online: false, mockMode: false, checkedAt: 0 },
       });
+      if (disconnected || !runtimeReady()) return disconnectTab();
       const origin = currentOrigin();
       const shouldRun =
         data.enabled === true &&
@@ -462,7 +508,7 @@
         updateNotice();
         ensureMutationObserver();
         // Reset tab counters once for this activation if starting fresh.
-        chrome.runtime.sendMessage({ type: "RIO_RESET_TAB", url: location.href }).catch(() => {});
+        sendToWorker({ type: "RIO_RESET_TAB", url: location.href }).catch(() => {});
         discoverComments();
       } else if (!shouldRun && active) {
         active = false;
@@ -481,7 +527,7 @@
         }
       }
     } catch {
-      // Ignore context invalidation.
+      if (!runtimeReady()) disconnectTab();
     }
   }
 
