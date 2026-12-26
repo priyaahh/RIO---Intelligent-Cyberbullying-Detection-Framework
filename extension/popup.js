@@ -165,7 +165,7 @@ function renderRecentFlags(stats) {
     const sev = createSeverityIndicator(item.severity);
 
     const conf = document.createElement("span");
-    conf.textContent = `${Math.round((item.confidence || 0) * 100)}%`;
+    conf.textContent = item.ruleMatch ? "Rule match" : `Score: ${Math.round((item.confidence || 0) * 100)}%`;
 
     meta.append(label, sev, conf);
     if (item.time) {
@@ -203,7 +203,7 @@ function renderLastSelection(selection) {
   head.className = "selection-head";
 
   const title = document.createElement("strong");
-  title.textContent = selection.is_cyberbullying
+  title.textContent = (selection.is_cyberbullying || selection.review)
     ? selection.primary_label
     : "Not cyberbullying";
 
@@ -213,7 +213,7 @@ function renderLastSelection(selection) {
   details.className = "selection-meta";
   const pct = Math.round((selection.confidence || 0) * 100);
   const demoNote = selection.mockMode ? " \u2022 Demo mode" : "";
-  details.textContent = `Confidence: ${pct}%${demoNote}`;
+  details.textContent = (selection.ruleMatch ? "Rule match" : selection.review ? `Toxicity score: ${pct}%` : `Score: ${pct}%`) + demoNote;
 
   const quote = document.createElement("span");
   quote.className = "selection-meta";
