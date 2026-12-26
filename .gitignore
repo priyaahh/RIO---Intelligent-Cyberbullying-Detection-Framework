@@ -21,7 +21,14 @@ Thumbs.db
 # Temporary files
 *.log
 .streamlit/secrets.toml
-
-rio_database.db
-
+# Model weights and local data
+saved_model/
 models/
+*.safetensors
+*.bin
+*.pt
+data_5class/
+results/*.npy
+
+# Local database
+rio_database.db
